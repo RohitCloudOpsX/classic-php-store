@@ -114,8 +114,32 @@ Save and close the file in `nano` with `Ctrl+O`, `Enter`, and `Ctrl+X`.
 Ubuntu's default Apache virtual host already serves files from `/var/www/html`. Enable Apache modules and restart it:
 
 ```bash
+sudo tee /etc/apache2/sites-available/classic-php-store.conf > /dev/null <<'EOF'
+<VirtualHost *:80>
+    ServerName localhost
+    ServerAdmin webmaster@localhost
+    DocumentRoot /var/www/html
+
+    # Redirect root requests (http://<server-ip>/) directly to the store
+    RedirectMatch ^/$ /classic-php-store/
+
+    <Directory /var/www/html/classic-php-store>
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/classic-php-store-error.log
+    CustomLog ${APACHE_LOG_DIR}/classic-php-store-access.log combined
+</VirtualHost>
+EOF
+
 sudo a2enmod rewrite
-sudo systemctl restart apache2
+sudo a2dissite 000-default.conf
+sudo a2ensite classic-php-store.conf
+sudo apache2ctl configtest
+sudo systemctl reload apache2
+
 ```
 
 Give Apache ownership of the project files and make the upload directory writable:
