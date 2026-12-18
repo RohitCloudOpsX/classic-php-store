@@ -18,10 +18,18 @@ This is a **simple e-commerce application** built with **PHP (procedural style)*
 
 1. **Clone the project**
 
-   ```bash
-   git clone https://github.com/AyKrimino/classic-php-store.git
-   cd classic-php-store
+```bash
+sudo apt update 
+sudo apt install apache2 mysql-server -y
+sudo apt install php libapache2-mod-php php-mysql php-mbstring php-xml php-curl git -y
 
+
+cd /var/www/html
+git clone  https://github.com/RohitCloudOpsX/Online-Shopping-Store.git
+
+cd Online-Shopping-Store
+mv .env.example  .env
+```
 
 2. **Create the database**
 
@@ -30,6 +38,14 @@ This is a **simple e-commerce application** built with **PHP (procedural style)*
 - Import the SQL schema located in config/schema.sql.
 > Example using the MySQL shell:
 ```bash
+mysql
+
+CREATE DATABASE classic_php_store;
+CREATE USER 'storeuser'@'localhost' IDENTIFIED BY 'redhat';
+GRANT ALL PRIVILEGES ON classic_php_store.* TO 'storeuser'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
+
 mysql -u your_username -p classic_php_store < config/schema.sql
 ```
 
@@ -57,7 +73,11 @@ DB_NAME=your_database_name
 > Open your browser and navigate to:
 
 ```bash
-http://localhost/classic-php-store
+
+sudo chown -R www-data:www-data /var/www/html/Online-Shopping-Store
+sudo chmod -R 755 /var/www/html/Online-Shopping-Store
+sudo chmod -R 775 /var/www/html/Online-Shopping-Store/assets/images/products
+
 ```
 
 ---
@@ -75,6 +95,26 @@ Before uploading product images, you need to ensure that the appropriate directo
    Change the permissions of the directory to allow file uploads:
    ```bash
    chmod 777 assets/images/products
+
+   sudo tee /etc/apache2/sites-available/online-store.conf > /dev/null <<'EOF'
+<VirtualHost *:80>
+    ServerName localhost
+    DocumentRoot /var/www/html
+
+    <Directory /var/www/html>
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/online-store-error.log
+    CustomLog ${APACHE_LOG_DIR}/online-store-access.log combined
+</VirtualHost>
+EOF
+
+sudo apache2ctl configtest
+sudo systemctl reload apache2
+
    ```
 
 ---
