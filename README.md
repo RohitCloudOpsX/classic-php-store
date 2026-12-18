@@ -1,166 +1,237 @@
 # Classic PHP Store
 
-This is a **simple e-commerce application** built with **PHP (procedural style)** and **MySQL/MariaDB**, designed and developed by [AyKrimino](https://github.com/AyKrimino). It was created as an educational project to showcase classic PHP development practices, including a custom database schema, user authentication, product management, and more.
+Classic PHP Store is a simple educational e-commerce application built with procedural PHP and MySQL/MariaDB. It includes customer accounts, products, categories, a shopping cart, checkout, order management, and an admin panel.
 
----
+## Requirements
 
-## ⚡ Requirements
+- Ubuntu Server 22.04 or later
+- Apache 2
+- PHP 7.4 or later
+- MySQL or MariaDB
+- Git
+- PHP MySQL support
 
-- PHP >= 7.x (preferably 7.4 or above)
-- MySQL/MariaDB server
-- A web server such as Apache or Nginx (or use PHP's built-in server)
-- XAMPP/LAMPP if on Linux (for an easier installation setup)
-- Basic knowledge of PHP and SQL
+The steps below assume Apache is installed and the project will be available at:
 
----
-
-## 📂 Installation
-
-1. **Clone the project**
-
-```bash
-sudo apt update 
-sudo apt install apache2 mysql-server -y
-sudo apt install php libapache2-mod-php php-mysql php-mbstring php-xml php-curl git -y
-
-
-cd /var/www/html
-git clone  https://github.com/RohitCloudOpsX/Online-Shopping-Store.git
-
-cd Online-Shopping-Store
-mv .env.example  .env
+```text
+http://SERVER_IP/classic-php-store/
 ```
 
-2. **Create the database**
+## 1. Install the required packages
 
-- Start your MySQL/MariaDB server
-- Create a new database (for example, classic_php_store).
-- Import the SQL schema located in config/schema.sql.
-> Example using the MySQL shell:
+Update Ubuntu and install Apache, PHP, MySQL, and the required PHP extensions:
+
 ```bash
-mysql
+sudo apt update
+sudo apt upgrade -y
 
-CREATE DATABASE classic_php_store;
-CREATE USER 'storeuser'@'localhost' IDENTIFIED BY 'redhat';
-GRANT ALL PRIVILEGES ON classic_php_store.* TO 'storeuser'@'localhost';
+sudo apt install -y apache2 mysql-server git \
+  libapache2-mod-php php php-mysql php-mbstring php-xml php-curl
+```
+
+Start and enable Apache and MySQL:
+
+```bash
+sudo systemctl enable --now apache2
+sudo systemctl enable --now mysql
+
+sudo systemctl status apache2 --no-pager
+sudo systemctl status mysql --no-pager
+```
+
+## 2. Clone the project
+
+The project name and folder name must match `classic-php-store` because the application is configured with `/classic-php-store/` as its base URL.
+
+```bash
+cd /var/www/html
+sudo git clone https://github.com/RohitCloudOpsX/classic-php-store.git
+cd classic-php-store
+```
+
+## 3. Create the database
+
+Open the MySQL administration shell:
+
+```bash
+sudo mysql
+```
+
+Run the following SQL. Replace `CHANGE_THIS_PASSWORD` with a strong password:
+
+```sql
+CREATE DATABASE classic_php_store
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_general_ci;
+
+CREATE USER 'storeuser'@'localhost'
+  IDENTIFIED BY 'CHANGE_THIS_PASSWORD';
+
+GRANT ALL PRIVILEGES ON classic_php_store.*
+  TO 'storeuser'@'localhost';
+
 FLUSH PRIVILEGES;
 EXIT;
-
-mysql -u your_username -p classic_php_store < config/schema.sql
 ```
 
-3. **Configure Database Credentials**
+Import the database schema:
 
-This project uses a simple `.env` file to manage your database credentials.
-
-> This file is not provided by default for security reasons.
-
-### Step 1: Create a `.env` file in the root of the project
-
+```bash
+cd /var/www/html/classic-php-store
+mysql -u storeuser -p classic_php_store < config/schema.sql
 ```
+
+Enter the database password when prompted.
+
+## 4. Configure the database connection
+
+Create the local environment file from the provided example:
+
+```bash
+cd /var/www/html/classic-php-store
+cp .env.example .env
+nano .env
+```
+
+Set the values to match the database created in the previous step:
+
+```dotenv
 DB_HOST=127.0.0.1
-DB_USER=your_mysql_username
-DB_PASS=your_mysql_password
-DB_NAME=your_database_name
+DB_USER=storeuser
+DB_PASS=CHANGE_THIS_PASSWORD
+DB_NAME=classic_php_store
 ```
 
-### Step 2: Save the file
+Save and close the file in `nano` with `Ctrl+O`, `Enter`, and `Ctrl+X`.
 
+`127.0.0.1` is correct when the application and MySQL are installed on the same server.
 
-4. **Set Up Your Web Server**
-- For XAMPP/LAMPP Users: Place the project folder in your /opt/lampp/htdocs/ directory.
-- Other Web Servers: Configure your virtual host to point to the project directory.
-> Open your browser and navigate to:
+## 5. Configure Apache and permissions
+
+Ubuntu's default Apache virtual host already serves files from `/var/www/html`. Enable Apache modules and restart it:
 
 ```bash
-
-sudo chown -R www-data:www-data /var/www/html/Online-Shopping-Store
-sudo chmod -R 755 /var/www/html/Online-Shopping-Store
-sudo chmod -R 775 /var/www/html/Online-Shopping-Store/assets/images/products
-
-```
-
----
-
-## 🔧 Assets Setup
-
-Before uploading product images, you need to ensure that the appropriate directory exists and is writable by your web server. Follow these steps:
-
-1. **Create the Directory**  
-   In your project root, create the `assets/images/products/` directory if it doesn't already exist:
-   ```bash
-   mkdir -p assets/images/products
-   ```
-2. **Set Directory Permissions*
-   Change the permissions of the directory to allow file uploads:
-   ```bash
-   chmod 777 assets/images/products
-
-   sudo tee /etc/apache2/sites-available/online-store.conf > /dev/null <<'EOF'
-<VirtualHost *:80>
-    ServerName localhost
-    DocumentRoot /var/www/html
-
-    <Directory /var/www/html>
-        Options Indexes FollowSymLinks
-        AllowOverride All
-        Require all granted
-    </Directory>
-
-    ErrorLog ${APACHE_LOG_DIR}/online-store-error.log
-    CustomLog ${APACHE_LOG_DIR}/online-store-access.log combined
-</VirtualHost>
-EOF
-
-sudo a2ensite online-store.conf
-sudo a2dissite 000-default.conf
 sudo a2enmod rewrite
-sudo systemctl reload apache2
-
-   ```
-
----
-
-## 🛠 Creating an Admin Account
-
-To create an admin account for testing purposes, follow these steps:
-1. **Open your terminal.**
-
-2. **Run the Admin Creation Script:**
-- If you're on Linux using XAMPP/LAMPP, run:
-    ```bash
-    /opt/lampp/bin/php createsuperuser.php -n "admin" -e "admin@admin.com" -p "Admin123"
-    ```
-- For other environments, simply use the PHP binary installed on your system:
-    ```bash
-    php createsuperuser.php -n "admin" -e "admin@admin.com" -p "Admin123"
-    ```
-**Notes:**
-    - Ensure your MySQL server is running.
-    - The script will hash the password and insert the admin user into the User table, then link the record in the Admin table.
-
-3. **Log In as Admin:**
-
-Open your browser and navigate to:
-    
-```bash
-http://localhost/classic-php-store/admin-sign-in.php
+sudo systemctl restart apache2
 ```
-Use the credentials:
-- **email:** admin@admin.com
-- **password:** Admin123
+
+Give Apache ownership of the project files and make the upload directory writable:
+
+```bash
+sudo chown -R www-data:www-data /var/www/html/classic-php-store
+sudo find /var/www/html/classic-php-store -type d -exec chmod 755 {} +
+sudo find /var/www/html/classic-php-store -type f -exec chmod 644 {} +
+sudo chmod 640 /var/www/html/classic-php-store/.env
+sudo chmod 775 /var/www/html/classic-php-store/assets/images/products
+```
+
+Do not use `chmod 777` for the project or upload directory.
+
+Allow HTTP traffic through the Ubuntu firewall, if UFW is enabled:
+
+```bash
+sudo ufw allow 'Apache Full'
+```
+
+Open the application in a browser:
+
+```text
+http://SERVER_IP/classic-php-store/
+```
+
+If PHP reports a database connection error, verify the values in `/var/www/html/classic-php-store/.env`.
+
+### Hosting under a different folder or domain
+
+The default configuration uses `/classic-php-store/` as `BASE_URL`. If the project is moved to a different folder, update this line in `config/config.php`:
+
+```php
+define('BASE_URL', '/your-folder-name/');
+```
+
+For a virtual host that serves the project as the website root, use:
+
+```php
+define('BASE_URL', '/');
+```
+
+## 6. Create an admin account
+
+Run the admin creation script from the project directory:
+
+```bash
+cd /var/www/html/classic-php-store
+php createsuperuser.php \
+  --name "Administrator" \
+  --email "admin@example.com" \
+  --password "CHANGE_THIS_PASSWORD"
+```
+
+Change the example credentials before running this command. The password should be a strong, production-quality password.
+
+Open the admin login page:
+
+```text
+http://SERVER_IP/classic-php-store/admin-sign-in.php
+```
+
+The script does not add demo products or categories. The database will contain the required tables but no catalog data unless you add it through the admin panel or import your own SQL data.
+
+## 7. Production configuration
+
+Before using this project outside a development or classroom environment:
+
+- Set `DEBUG` to `false` in `config/config.php`.
+- Replace the example database and admin passwords.
+- Restrict access to the database and `.env` file.
+- Use HTTPS and a domain name.
+- Create regular MySQL backups.
+- Review authentication, validation, and authorization before accepting real customer or payment data.
+
+This project is educational and is not a complete production-ready payment or security implementation.
+
+## Troubleshooting
+
+### Database connection failed
+
+Check that MySQL is running:
+
+```bash
+sudo systemctl status mysql --no-pager
+```
+
+Confirm the database and user exist:
+
+```bash
+sudo mysql -e "SHOW DATABASES; SELECT User, Host FROM mysql.user;"
+```
+
+Confirm `.env` contains the same database name, username, and password used by MySQL.
+
+### 403 or 404 error
+
+Confirm Apache can read the project and the folder exists:
+
+```bash
+ls -l /var/www/html
+ls -l /var/www/html/classic-php-store
+```
+
+Then open `http://SERVER_IP/classic-php-store/` using the server's actual IP address or domain name.
+
+### Apache cannot write uploaded product images
+
+Reset ownership and permissions for the upload directory:
+
+```bash
+sudo chown -R www-data:www-data \
+  /var/www/html/classic-php-store/assets/images/products
+sudo chmod 775 /var/www/html/classic-php-store/assets/images/products
+```
 
 ---
 
-## ⚠️ Notes
-
-- This project is developed for educational purposes and demonstrates classic procedural PHP development practices.
-- While functional, security practices in this project are basic. For production-ready systems, consider implementing more robust security, validation, and error handling.
-- If you modify the database schema or configuration settings, make sure to update your .env file accordingly.
-
----
-
-## 📸 Screenshots
+## Screenshots
 
 <table>
   <tr>
@@ -217,9 +288,6 @@ Use the credentials:
   </tr>
 </table>
 
----
+## License
 
-## 📄 License
-This project is for educational purposes. Feel free to use and modify the code as needed.
-
----
+This project is for educational purposes. Feel free to use and modify the code as needed. See [LICENSE](LICENSE).
