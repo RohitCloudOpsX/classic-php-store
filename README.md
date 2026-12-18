@@ -72,6 +72,9 @@ GRANT ALL PRIVILEGES ON classic_php_store.*
 
 FLUSH PRIVILEGES;
 EXIT;
+
+mysql -u root -p classic_php_store  < db_name.sql
+
 ```
 
 Import the database schema:
