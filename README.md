@@ -112,7 +112,9 @@ Before uploading product images, you need to ensure that the appropriate directo
 </VirtualHost>
 EOF
 
-sudo apache2ctl configtest
+sudo a2ensite online-store.conf
+sudo a2dissite 000-default.conf
+sudo a2enmod rewrite
 sudo systemctl reload apache2
 
    ```
