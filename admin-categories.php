@@ -1,10 +1,9 @@
 <?php 
 include_once("./config/config.php");
+require_valid_csrf_token();
 include_once("./config/db_connection.php");
 
-if (!isset($_SESSION["user_role"]) && $_SESSION["user_role"] !== "admin") {
-    header("location:admin-sign-in.php");
-}
+require_admin();
 
 function loadCategories($connection) {
     $query = "SELECT * FROM Category";
@@ -103,6 +102,7 @@ $categories = loadCategories($connection);
                 <div class="create-section">
                     <h1>Categories</h1>
                     <form method="POST" action="admin-categories.php">
+                    <?php echo csrf_field(); ?>
                         <input type="text" name="name" id="name" placeholder="Name" required />
                         <input type="text" name="description" placeholder="Description..." id="description" />
                         <input type="hidden" name="category_id" id="category_id" />
@@ -136,6 +136,7 @@ $categories = loadCategories($connection);
                             <path d="m15 5 3 3"/>
                         </svg>
                         <form action="admin-categories.php" method="POST" class="delete-form" style="display:inline-block;">
+                    <?php echo csrf_field(); ?>
                             <input type="hidden" name="category_id2" value="<?php echo $category['category_id']; ?>" />
                             <button type="submit" name="delete" class="delete-btn">
                                 <svg 

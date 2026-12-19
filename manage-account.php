@@ -1,5 +1,6 @@
 <?php 
 include_once("./config/config.php");
+require_valid_csrf_token();
 include_once("./config/db_connection.php");
 require_once("./includes/cart-summary.php");
 
@@ -72,6 +73,7 @@ if (isset($_POST["update_profile"])) {
 
                 <div class="forms-grid">
                     <form action="manage-account.php" method="POST" class="account-form">
+                    <?php echo csrf_field(); ?>
                         <h2>Account Details</h2>
                         <label>
                             <span>Name</span>

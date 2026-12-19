@@ -1,9 +1,11 @@
 <?php 
 include_once("./config/config.php");
+require_valid_csrf_token();
 include_once("./config/db_connection.php");
 
 if (isset($_SESSION["user_id"]) && isset($_SESSION["email"])) {
     header("location:index.php");
+    exit();
 }
 
 /**
@@ -15,14 +17,15 @@ if (isset($_SESSION["user_id"]) && isset($_SESSION["email"])) {
  * @return array An associative array with keys 'message' and 'toast_class'.
  */
 function loginUser($connection, $data) {
-    $email = $data["email"];
-    $password = $data["password"];
+    $email = trim((string)($data["email"] ?? ""));
+    $password = (string)($data["password"] ?? "");
 
-    $query = "SELECT user_id, password FROM User WHERE email = '$email'";
-    $res = mysqli_query($connection, $query);
-    $num_rows = mysqli_num_rows($res);
+    $statement = mysqli_prepare($connection, "SELECT user_id, password FROM User WHERE email = ? LIMIT 1");
+    mysqli_stmt_bind_param($statement, "s", $email);
+    mysqli_stmt_execute($statement);
+    $res = mysqli_stmt_get_result($statement);
 
-    if ($num_rows === 0) {
+    if (mysqli_num_rows($res) === 0) {
         return [
             "message" => "Invalid email or password",
             "toast_class" => "#dc3545" // Danger color
@@ -37,6 +40,7 @@ function loginUser($connection, $data) {
         ];
     }
 
+    session_regenerate_id(true);
     $_SESSION["user_id"] = $row["user_id"];
     $_SESSION["email"] = $email;
     header("location:index.php");
@@ -65,6 +69,7 @@ if (isset($_POST["signin"])) {
         <section class="auth-container">
             <div class="">
                 <form method="POST" class="credentials-section" action="./sign-in.php">
+                    <?php echo csrf_field(); ?>
                     <?php if ($result) { ?>
                     <div style="color: <?php echo $result["toast_class"]; ?>;">
                         <?php echo $result["message"]; ?>

@@ -1,5 +1,6 @@
 <?php
 require_once("./config/config.php");
+require_valid_csrf_token();
 require_once("./config/db_connection.php");
 require_once("./includes/cart-summary.php");
 ?>
@@ -39,6 +40,7 @@ require_once("./includes/cart-summary.php");
                 <div class="contact-form">
                     <h2>Send Us a Message</h2>
                     <form action="#" method="POST">
+                    <?php echo csrf_field(); ?>
                         <div class="form-row">
                             <input type="text" name="name" placeholder="Your Name" required />
                             <input type="email" name="email" placeholder="Your Email" required />

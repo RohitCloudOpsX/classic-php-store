@@ -1,9 +1,8 @@
 <?php 
 include_once($_SERVER["DOCUMENT_ROOT"] . "/classic-php-store/config/config.php");
+require_valid_csrf_token();
 
-if (!isset($_SESSION["user_role"]) && $_SESSION["user_role"] !== "admin") {
-    header("location:admin-sign-in.php");
-}
+require_admin();
 ?>
 
 <!DOCTYPE html>

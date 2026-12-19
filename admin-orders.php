@@ -1,10 +1,9 @@
 <?php 
 include_once("./config/config.php");
+require_valid_csrf_token();
 include_once("./config/db_connection.php");
 
-if (!isset($_SESSION["user_role"]) && $_SESSION["user_role"] !== "admin") {
-    header("location:admin-sign-in.php");
-}
+require_admin();
 
 function getOrders($connection) {
     $query = "

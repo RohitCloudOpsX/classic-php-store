@@ -1,9 +1,11 @@
 <?php 
 include_once("./config/config.php");
+require_valid_csrf_token();
 include_once("./config/db_connection.php");
 
 if (isset($_SESSION["user_id"]) && isset($_SESSION["email"])) {
     header("location:index.php");
+    exit;
 }
 
 /**
@@ -15,12 +17,16 @@ if (isset($_SESSION["user_id"]) && isset($_SESSION["email"])) {
  * @return array An associative array with keys 'message' and 'toast_class'.
  */
 function registerUser($connection, $data) {
-    $name = $data["name"];
-    $email = $data["email"];
-    $phone = $data["phone"];
-    $address = $data["address"];
-    $password = $data["password"];
-    $confirm_password = $data["confirm_password"];
+    $name = trim((string)($data["name"] ?? ""));
+    $email = trim((string)($data["email"] ?? ""));
+    $phone = trim((string)($data["phone"] ?? ""));
+    $address = trim((string)($data["address"] ?? ""));
+    $password = (string)($data["password"] ?? "");
+    $confirm_password = (string)($data["confirm_password"] ?? "");
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 12 || $name === "") {
+        return ["message" => "Enter a valid email, name, and password of at least 12 characters.", "toast_class" => "#dc3545"];
+    }
 
     if ($password !== $confirm_password) {
         return [
@@ -29,8 +35,11 @@ function registerUser($connection, $data) {
         ];
     }
 
-    $select_query = "SELECT user_id FROM User WHERE email = '$email'";
-    $res = mysqli_query($connection, $select_query);
+    $select_query = "SELECT user_id FROM User WHERE email = ?";
+    $check = mysqli_prepare($connection, $select_query);
+    mysqli_stmt_bind_param($check, "s", $email);
+    mysqli_stmt_execute($check);
+    $res = mysqli_stmt_get_result($check);
     if (!$res) {
         return [
             "message" => "Database query error.",
@@ -45,22 +54,21 @@ function registerUser($connection, $data) {
     }
 
     $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-    $user_insert_query = "INSERT INTO User (name, email, phone, password) VALUES ('$name', '$email', '$phone', '$hashed_password')";
-    if (!mysqli_query($connection, $user_insert_query)) {
-        return [
-            "message" => "Internal server error during user insertion.",
-            "toast_class" => "#dc3545"
-        ];
-    }
+    mysqli_begin_transaction($connection);
+    try {
+        $userInsert = mysqli_prepare($connection, "INSERT INTO User (name, email, phone, password) VALUES (?, ?, ?, ?)");
+        mysqli_stmt_bind_param($userInsert, "ssss", $name, $email, $phone, $hashed_password);
+        mysqli_stmt_execute($userInsert);
+        $user_id = mysqli_insert_id($connection);
 
-    $user_id = mysqli_insert_id($connection);
-
-    $customer_insert_query = "INSERT INTO Customer (user_id, address) VALUES ($user_id, '$address')";
-    if (!mysqli_query($connection, $customer_insert_query)) {
-        return [
-            "message" => "Internal server error during customer insertion.",
-            "toast_class" => "#dc3545"
-        ];
+        $customerInsert = mysqli_prepare($connection, "INSERT INTO Customer (user_id, address) VALUES (?, ?)");
+        mysqli_stmt_bind_param($customerInsert, "is", $user_id, $address);
+        mysqli_stmt_execute($customerInsert);
+        mysqli_commit($connection);
+    } catch (mysqli_sql_exception $e) {
+        mysqli_rollback($connection);
+        error_log('Customer registration failed: ' . $e->getMessage());
+        return ["message" => "Registration failed. Please try again.", "toast_class" => "#dc3545"];
     }
 
     return [
@@ -94,6 +102,7 @@ if (isset($_POST["signup"])) {
                     <a href="./sign-in.php" class="redirect-btn">SIGN IN</a>
                 </div>
                 <form class="credentials-section" action="./sign-up.php" method="POST">
+                    <?php echo csrf_field(); ?>
                     <?php if ($result) { ?>
                     <div style="color: <?php echo $result["toast_class"]; ?>;">
                         <?php echo $result["message"]; ?>

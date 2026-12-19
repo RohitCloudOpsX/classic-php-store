@@ -1,5 +1,6 @@
 <?php 
 include_once("./config/config.php");
+require_valid_csrf_token();
 include_once("./config/db_connection.php");
 
 if (!isset($_SESSION["user_id"]) || !isset($_SESSION["email"])) {
@@ -151,11 +152,13 @@ require_once("./includes/cart-summary.php");
                             <td class="product-qty">
                                 <div class="qty-control">
                                     <form action="./my-cart.php" method="POST">
+                    <?php echo csrf_field(); ?>
                                         <input type="hidden" name="product_id" value="<?php echo $product["product_id"]; ?>" />
                                         <button class="qty-btn minus" name="decrement">−</button>
                                     </form>
                                     <input type="text" value="<?php echo $product["qty"]; ?>">
                                     <form action="./my-cart.php" method="POST">
+                    <?php echo csrf_field(); ?>
                                         <input type="hidden" name="product_id" value="<?php echo $product["product_id"]; ?>" />
                                         <button class="qty-btn plus" name="increment">+</button>
                                     </form>
@@ -165,6 +168,7 @@ require_once("./includes/cart-summary.php");
                             <td class="product-subtotal"><?php echo number_format($product["subtotal"], 2); ?> Rs.</td>
                             <td class="product-remove">
                                 <form action="./my-cart.php" method="POST">
+                    <?php echo csrf_field(); ?>
                                     <input type="hidden" name="product_id" value="<?php echo $product["product_id"]; ?>" />
                                     <button class="remove-btn" name="remove_item">Remove</button>
                                 </form>

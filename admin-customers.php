@@ -1,10 +1,9 @@
 <?php 
 include_once($_SERVER["DOCUMENT_ROOT"] . "/classic-php-store/config/config.php");
+require_valid_csrf_token();
 include_once($_SERVER["DOCUMENT_ROOT"] . "/classic-php-store/config/db_connection.php");
 
-if (!isset($_SESSION["user_role"]) && $_SESSION["user_role"] !== "admin") {
-    header("location:admin-sign-in.php");
-}
+require_admin();
 
 function loadCustomers($connection) {
     $query = "SELECT * FROM User, Customer where User.user_id = Customer.user_id";
@@ -66,6 +65,7 @@ $customers = loadCustomers($connection);
             <?php include_once("./includes/admin_sidebar.php"); ?>
             <section class="content-section">
                 <form method="POST" action="admin-customers.php" id="bulk-form">
+                    <?php echo csrf_field(); ?>
 
                     <div class="bulk-actions">
                         <label>

@@ -1,15 +1,15 @@
 <?php 
 include_once("./config/config.php");
+require_valid_csrf_token();
 include_once("./config/db_connection.php");
 
-if (!isset($_SESSION["user_role"]) && $_SESSION["user_role"] !== "admin") {
-    header("location:admin-sign-in.php");
-}
+require_admin();
 
-if (!isset($_GET["id"])) {
-    header("location:admin-customers.php");
+if (!isset($_GET["id"]) || !ctype_digit((string)$_GET["id"])) {
+    header("location:admin-orders.php", true, 303);
+    exit;
 }
-$orderID = $_GET["id"];
+$orderID = (int)$_GET["id"];
 
 function getCorrectImagePath($originalPath) {
     if ($originalPath === "") return "";
@@ -68,6 +68,12 @@ function updateStatuses($connection, $data, $orderID) {
     $paymentStatus = $data["payment_status"];
     $shippingStatus = $data["shipping_status"];
 
+    if (!in_array($orderStatus, ["pending", "shipped", "delivered", "cancelled"], true)
+        || !in_array($paymentStatus, ["pending", "completed", "failed"], true)
+        || !in_array($shippingStatus, ["processing", "shipped", "delivered"], true)) {
+        return false;
+    }
+
     mysqli_begin_transaction($connection);
 
     try {
@@ -82,13 +88,12 @@ function updateStatuses($connection, $data, $orderID) {
         mysqli_stmt_bind_param($paymentStatement, "si", $paymentStatus, $orderID);
         mysqli_stmt_execute($paymentStatement);
 
-        if ($shippingStatus === "shpped") {
+        if ($shippingStatus === "shipped") {
             $shippingQuery = "update Shipping set status = ?, shipping_date = CURRENT_TIMESTAMP where order_id = ?";
-            $shippingStatement = mysqli_prepare($connection, $shippingQuery);
         } else {
             $shippingQuery = "update Shipping set status = ? where order_id = ?";
-            $shippingStatement = mysqli_prepare($connection, $shippingQuery);
         }
+        $shippingStatement = mysqli_prepare($connection, $shippingQuery);
         mysqli_stmt_bind_param($shippingStatement, "si", $shippingStatus, $orderID);
         mysqli_stmt_execute($shippingStatement);
 
@@ -128,7 +133,8 @@ $status = getStatuses($connection, $orderID);
 
                     <section class="status-update">
                         <h2>Update Statuses</h2>
-                        <form method="POST" action="admin-order-details.php?id=<?php echo $orderID; ?>">
+                        <form method="POST" action="admin-order-details.php?id=<?php echo (int)$orderID; ?>">
+                            <?php echo csrf_field(); ?>
                             <label>
                                 Order Status
                                 <select name="order_status">

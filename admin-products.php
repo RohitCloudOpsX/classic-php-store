@@ -1,10 +1,9 @@
 <?php 
 include_once("./config/config.php");
+require_valid_csrf_token();
 include_once("./config/db_connection.php");
 
-if (!isset($_SESSION["user_role"]) && $_SESSION["user_role"] !== "admin") {
-    header("location:admin-sign-in.php");
-}
+require_admin();
 
 function getRelativePath($absolutePath) {
     if ($absolutePath === "")
@@ -212,6 +211,7 @@ $products = loadProducts($connection, $subCategories);
                 <div class="create-section">
                     <h1>Products</h1>
                     <form method="POST" action="admin-products.php" enctype="multipart/form-data">
+                    <?php echo csrf_field(); ?>
                         <input id="name" type="text" name="name" placeholder="Product Name" required />
                         <textarea id="description" name="description" placeholder="Product Description"></textarea>
                         <input id="company" type="text" name="company" placeholder="Company" />
@@ -277,6 +277,7 @@ $products = loadProducts($connection, $subCategories);
                                 <path d="m15 5 3 3"/>
                             </svg>
                             <form action="admin-products.php" method="POST" class="delete-form" style="display:inline-block;">
+                    <?php echo csrf_field(); ?>
                                 <input type="hidden" name="product_id" value="<?php echo $product["product_id"]; ?>" />
                                 <button type="submit" name="delete" class="delete-btn">
                                     <svg 

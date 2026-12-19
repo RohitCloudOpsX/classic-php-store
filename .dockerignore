@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+vendor
+node_modules
+*.log
+error_log
+*.sql
+screenshots

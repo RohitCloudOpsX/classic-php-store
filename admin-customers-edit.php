@@ -1,16 +1,15 @@
 <?php 
-include_once($_SERVER["DOCUMENT_ROOT"] . "/classic-php-store/config/config.php");
+require_once __DIR__ . "/config/config.php";
+require_valid_csrf_token();
 include_once($_SERVER["DOCUMENT_ROOT"] . "/classic-php-store/config/db_connection.php");
 
-if (!isset($_SESSION["user_role"]) && $_SESSION["user_role"] !== "admin") {
-    header("location:admin-sign-in.php");
-}
+require_admin();
 
-if (!isset($_GET["id"])) {
-    header("location:admin-customers.php");
-} else {
-    $userID = $_GET["id"];
+if (!isset($_GET["id"]) || !ctype_digit((string)$_GET["id"])) {
+    header("location:admin-customers.php", true, 303);
+    exit;
 }
+$userID = (int)$_GET["id"];
 
 function loadCustomer($connection, $userID) {
     $query = "select * from User, Customer where User.user_id = $userID and Customer.user_id = $userID";
@@ -44,7 +43,8 @@ function updateCustomer($connection, $data, $userID) {
     if (!mysqli_stmt_execute($customerUpdateStatement)) {
         return "Error executing statement.";
     }
-    header("location:admin-customers-edit.php?id=$userID");
+    header("location:admin-customers-edit.php?id=$userID", true, 303);
+    exit;
 }
 
 $customer = loadCustomer($connection, $userID);
@@ -68,7 +68,8 @@ if (isset($_POST["edit"])) {
         <main class="main-section">
             <?php include_once("./includes/admin_sidebar.php"); ?>
             <section class="content-section">
-                <form method="POST" action="admin-customers-edit.php?id=<?php echo $userID; ?>">
+                <form method="POST" action="admin-customers-edit.php?id=<?php echo (int)$userID; ?>">
+                    <?php echo csrf_field(); ?>
                     <h1>Customer Edit</h1>
                     <input type="text" name="user-id" id="user-id" value="<?php echo $userID; ?>" readonly />
                     <input value="<?php echo $customer["name"]; ?>" type="text" name="name" id="name" placeholder="Name" required />

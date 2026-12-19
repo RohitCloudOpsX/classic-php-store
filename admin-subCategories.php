@@ -1,10 +1,9 @@
 <?php 
 include_once("./config/config.php");
+require_valid_csrf_token();
 include_once("./config/db_connection.php");
 
-if (!isset($_SESSION["user_role"]) && $_SESSION["user_role"] !== "admin") {
-    header("location:admin-sign-in.php");
-}
+require_admin();
 
 function getCategoryNameByCategoryID($connection, $categoryID) {
     $query = "select name from Category where category_id = $categoryID";
@@ -126,6 +125,7 @@ $subCategories = loadSubCategories($connection);
                 <div class="create-section">
                     <h1>Sub Categories</h1>
                     <form method="POST" action="admin-subCategories.php">
+                    <?php echo csrf_field(); ?>
                         <input type="text" name="name" id="name" placeholder="Name" required />
                         <input type="text" name="description" placeholder="Description..." id="description" />
                         <select name="category" id="category" required>
@@ -174,6 +174,7 @@ $subCategories = loadSubCategories($connection);
                             <path d="m15 5 3 3"/>
                         </svg>
                         <form action="admin-subCategories.php" method="POST" class="delete-form" style="display:inline-block;">
+                    <?php echo csrf_field(); ?>
                             <input type="hidden" name="subcategory_id2" value="<?php echo $subCategory['subcategory_id']; ?>" />
                             <button type="submit" name="delete" class="delete-btn">
                                 <svg 

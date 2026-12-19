@@ -1,25 +1,23 @@
 <?php
-// Always load .env relative to this file's directory (works for both CLI and Web)
-$envPath = __DIR__ . "/../.env";
 
-if (!file_exists($envPath)) {
-    die("Error: .env file not found at " . $envPath);
+$host = getenv('DB_HOST') ?: '';
+$user = getenv('DB_USER') ?: '';
+$password = getenv('DB_PASS') ?: '';
+$database = getenv('DB_NAME') ?: '';
+
+if ($host === '' || $user === '' || $password === '' || $database === '') {
+    error_log('Database configuration is incomplete.');
+    http_response_code(500);
+    exit('Service temporarily unavailable.');
 }
 
-$env = parse_ini_file($envPath);
-
-define("HOSTNAME", $env["DB_HOST"] ?? "127.0.0.1");
-define("USERNAME", $env["DB_USER"] ?? "");
-define("PASSWORD", $env["DB_PASS"] ?? "");
-define("DATABASE", $env["DB_NAME"] ?? "");
-
-// Enable error reporting for mysqli
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 try {
-    $connection = mysqli_connect(HOSTNAME, USERNAME, PASSWORD, DATABASE);
+    $connection = mysqli_connect($host, $user, $password, $database);
+    mysqli_set_charset($connection, 'utf8mb4');
 } catch (mysqli_sql_exception $e) {
-    die("Database connection failed: " . $e->getMessage());
+    error_log('Database connection failed: ' . $e->getMessage());
+    http_response_code(500);
+    exit('Service temporarily unavailable.');
 }
-?>
-

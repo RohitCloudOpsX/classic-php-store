@@ -1,5 +1,6 @@
 <?php
 require_once("./config/config.php");
+require_valid_csrf_token();
 require_once("./config/db_connection.php");
 require_once("./includes/cart-summary.php");
 
@@ -9,12 +10,10 @@ if (!isset($_SESSION["user_id"]) || !isset($_SESSION["email"])) {
 }
 
 function getProductByID($connection, $productID) {
-    $query = "select * from Product where product_id = $productID";
-    $res = mysqli_query($connection, $query);
-    if (!$res) {
-        return null;
-    }
-    return mysqli_fetch_assoc($res);
+    $statement = mysqli_prepare($connection, "SELECT * FROM Product WHERE product_id = ?");
+    mysqli_stmt_bind_param($statement, "i", $productID);
+    mysqli_stmt_execute($statement);
+    return mysqli_fetch_assoc(mysqli_stmt_get_result($statement)) ?: null;
 }
 
 function getTotal($products) {
@@ -39,18 +38,21 @@ function getAddedToCartProducts($connection, $cart) {
 }
 
 function getUserInfo($connection, $userID) {
-    $query = "select address, phone from User, Customer where Customer.user_id = $userID";
-    $res = mysqli_query($connection, $query);
-    if (!$res) {
-        return null;
-    }
-    return mysqli_fetch_assoc($res);
+    $statement = mysqli_prepare($connection, "SELECT Customer.address, User.phone FROM User JOIN Customer ON Customer.user_id = User.user_id WHERE User.user_id = ?");
+    mysqli_stmt_bind_param($statement, "i", $userID);
+    mysqli_stmt_execute($statement);
+    return mysqli_fetch_assoc(mysqli_stmt_get_result($statement)) ?: null;
 }
 
 function getCustomerIDByUserID($connection, $userID) {
-    $query = "select customer_id from Customer where user_id = $userID";
-    $res = mysqli_query($connection, $query);
-    return mysqli_fetch_assoc($res)["customer_id"];
+    $statement = mysqli_prepare($connection, "SELECT customer_id FROM Customer WHERE user_id = ?");
+    mysqli_stmt_bind_param($statement, "i", $userID);
+    mysqli_stmt_execute($statement);
+    $row = mysqli_fetch_assoc(mysqli_stmt_get_result($statement));
+    if (!$row) {
+        throw new RuntimeException("Customer record not found.");
+    }
+    return (int)$row["customer_id"];
 }
 
 function createOrder($connection, $customerID, $total) {
@@ -89,19 +91,15 @@ function updateStock($connection, $qty, $productID) {
 }
 
 function createPayment($connection, $orderID, $total) {
-    $query = "
-    insert into Payment(order_id, amount, status)
-    values ($orderID, $total, 'pending');
-    ";
-    mysqli_query($connection, $query);
+    $statement = mysqli_prepare($connection, "INSERT INTO Payment(order_id, amount, status) VALUES (?, ?, 'pending')");
+    mysqli_stmt_bind_param($statement, "id", $orderID, $total);
+    mysqli_stmt_execute($statement);
 }
 
 function createShipping($connection, $orderID, $shippingAddress) {
-    $query = "
-    insert into Shipping(order_id, shipping_address, status)
-    values ($orderID, '$shippingAddress', 'processing');
-    ";
-    mysqli_query($connection, $query);
+    $statement = mysqli_prepare($connection, "INSERT INTO Shipping(order_id, shipping_address, status) VALUES (?, ?, 'processing')");
+    mysqli_stmt_bind_param($statement, "is", $orderID, $shippingAddress);
+    mysqli_stmt_execute($statement);
 }
 
 $userInfo = getUserInfo($connection, (int)$_SESSION["user_id"]);
@@ -114,7 +112,11 @@ $products = getAddedToCartProducts($connection, $_SESSION["cart"] ?? []);
 $total = getTotal($products);
 
 if (isset($_POST["place_order"])) {
-    $shippingAddr = trim($_POST["shipping_address"]);
+    $shippingAddr = trim((string)($_POST["shipping_address"] ?? ""));
+    if ($shippingAddr === "" || empty($products)) {
+        http_response_code(400);
+        exit("A shipping address and at least one in-stock item are required.");
+    }
     $userID = $_SESSION["user_id"];
     $customerID = getCustomerIDByUserID($connection, $userID);
 
@@ -130,8 +132,7 @@ if (isset($_POST["place_order"])) {
 
         createPayment($connection, $orderID, $total);
 
-        $sa = mysqli_real_escape_string($connection, $shippingAddr);
-        createShipping($connection, $orderID, $sa);
+        createShipping($connection, $orderID, $shippingAddr);
 
         mysqli_commit($connection);
         unset($_SESSION['cart']);
@@ -139,9 +140,11 @@ if (isset($_POST["place_order"])) {
         header("location:order-confirmation.php?order_id=$orderID");
         exit;
 
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
         mysqli_rollback($connection);
-        die("Order failed: " . $e->getMessage());
+        error_log('Checkout order creation failed: ' . $e->getMessage());
+        http_response_code(500);
+        exit("Order could not be placed. Please try again.");
     }
 }
 ?>
@@ -165,6 +168,7 @@ if (isset($_POST["place_order"])) {
                 <p class="empty-cart">Your cart is empty. <a href="index.php">Continue Shopping</a></p>
                 <?php } else { ?>
                 <form method="POST" action="checkout.php">
+                    <?php echo csrf_field(); ?>
                     <section class="order-summary">
                         <h2>Order Summary</h2>
                         <table>
