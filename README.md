@@ -103,6 +103,9 @@ DB_HOST=127.0.0.1
 DB_USER=storeuser
 DB_PASS=CHANGE_THIS_PASSWORD
 DB_NAME=classic_php_store
+MYSQL_ROOT_PASSWORD=CHANGE_THIS_PASSWORD
+SESSION_SECURE=0
+
 ```
 
 Save and close the file in `nano` with `Ctrl+O`, `Enter`, and `Ctrl+X`.
