@@ -1,5 +1,5 @@
 resource "aws_iam_role" "ec2_ssm_role" {
-  name = "ec2-read-db-password-role"
+  name = var.iam_role_name
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -13,8 +13,13 @@ resource "aws_iam_role" "ec2_ssm_role" {
   })
 }
 
+resource "aws_iam_role_policy_attachment" "ssm_managed_instance_core" {
+  role       = aws_iam_role.ec2_ssm_role.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
 resource "aws_iam_role_policy" "ssm_read_policy" {
-  name = "ssm-get-db-password"
+  name = var.iam_role_policy
   role = aws_iam_role.ec2_ssm_role.id
 
   policy = jsonencode({
@@ -22,14 +27,14 @@ resource "aws_iam_role_policy" "ssm_read_policy" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = ["ssm:GetParameter"]
-        Resource = "arn:aws:ssm:*:*:parameter/db-password"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = var.db_secret_arn
       }
     ]
   })
 }
 
 resource "aws_iam_instance_profile" "ec2_profile" {
-  name = "ec2-ssm-db-profile"
+  name = var.iam_instance_profile
   role = aws_iam_role.ec2_ssm_role.name
 }

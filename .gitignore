@@ -1,0 +1,64 @@
+# Composer dependencies
+/vendor/
+composer.phar
+# Uncomment the line below ONLY if building a library (keep it committed for apps)
+# composer.lock
+
+# Environment & local configuration files (secrets/DB credentials)
+.env
+.env.*
+!.env.example
+config/local.php
+db_config.php
+
+# Logs and local databases
+*.log
+error_log
+*.sql
+*.sqlite
+*.sqlite3
+
+# Cache and temporary files
+.cache/
+/cache/
+/tmp/
+*.tmp
+*.bak
+*.swp
+
+# PHPUnit & testing artifacts
+.phpunit.result.cache
+/coverage/
+
+# Frontend / Node assets (if applicable)
+/node_modules/
+.sass-cache/
+*.css.map
+
+# IDE & Editor folders
+/.idea/
+/.vscode/
+*.sublime-project
+*.sublime-workspace
+_ide_helper.php
+
+# Terraform state, plans, local variables, and generated files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.plan
+terraform.tfvars
+terraform.tfvars.json
+crash.log
+crash.*.log
+modules/cloudwatch/alarm_output.txt
+
+# SSH private keys
+terra-key
+*.pem
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+ehthumbs.db

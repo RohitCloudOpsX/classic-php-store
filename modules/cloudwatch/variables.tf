@@ -4,8 +4,8 @@ variable "alarm_name" {
   default     = "HighCPUAlarm"
 }
 
-variable "instance_id" {
-  description = "EC2 Instance ID to monitor"
+variable "auto_scaling_group_name" {
+  description = "Auto Scaling group name to monitor"
   type        = string
 }
 

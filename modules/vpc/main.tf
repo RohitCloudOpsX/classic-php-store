@@ -104,32 +104,46 @@ resource "aws_route_table_association" "private" {
   route_table_id = aws_route_table.private.id
 }
 
-resource "aws_security_group" "app_sg" {
-  name        = var.app_sg
+resource "aws_security_group" "alb_sg" {
+  name        = "${var.app_sg}-alb"
   vpc_id      = aws_vpc.main.id
-  description = "this is my app_security_group"
+  description = "Allow public HTTP traffic to the load balancer"
 
   ingress {
-    to_port     = 22
-    from_port   = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"] # Use own public ip in production 
-    description = "Allow SSH"
-  }
-
-  ingress {
-    to_port     = 80
     from_port   = 80
+    to_port     = 80
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
-    description = "Allow HTTP"
+    description = "Allow HTTP from the internet"
   }
 
   egress {
-    to_port     = 0
     from_port   = 0
+    to_port     = 0
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
-    description = "Allow all outbound traffic"
+    description = "Allow outbound traffic"
+  }
+}
+
+resource "aws_security_group" "app_sg" {
+  name        = var.app_sg
+  vpc_id      = aws_vpc.main.id
+  description = "Allow application traffic from the ALB"
+
+  ingress {
+    from_port       = 80
+    to_port         = 80
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb_sg.id]
+    description     = "Allow HTTP from the ALB"
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+    description = "Allow outbound traffic"
   }
 }

@@ -14,6 +14,11 @@ output "private_subnet_ids" {
 }
 
 output "app_security_group_id" {
-  description = "ID of the application security group"
+  description = "ID of the application instance security group"
   value       = aws_security_group.app_sg.id
+}
+
+output "alb_security_group_id" {
+  description = "ID of the public ALB security group"
+  value       = aws_security_group.alb_sg.id
 }

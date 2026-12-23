@@ -19,7 +19,7 @@ resource "aws_security_group" "rds_sg" {
     from_port       = 3306
     to_port         = 3306
     protocol        = "tcp"
-    security_groups = [var.app_security_group_id] # Restrict access to your EC2/ECS/EKS SG
+    security_groups = [var.app_security_group_id]
   }
 
   egress {
@@ -42,13 +42,13 @@ resource "aws_db_instance" "main" {
   instance_class = "db.t3.micro"
 
   # Storage configuration
-  allocated_storage     = 10
-  max_allocated_storage = 20 # Enables storage autoscaling up to 100GB
+  allocated_storage     = 20 # MySQL on gp3 requires at least 20 GB
+  max_allocated_storage = 20
   storage_type          = "gp3"
   storage_encrypted     = true
 
   # Database & Credentials
-  db_name                     = "appdb"
+  db_name                     = var.db_name
   username                    = "admin"
   manage_master_user_password = true # Automatically stores password in AWS Secrets Manager
 
@@ -60,7 +60,7 @@ resource "aws_db_instance" "main" {
 
   # Backups & Maintenance
   backup_retention_period = 0
-  skip_final_snapshot     = true  # Set to false in production to retain a final backup on destroy
+  skip_final_snapshot     = true  # No final snapshot is retained when this DB is destroyed.
   deletion_protection     = false # Set to true in production to prevent accidental deletion
 
   tags = {

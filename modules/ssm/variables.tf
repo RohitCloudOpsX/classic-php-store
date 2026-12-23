@@ -12,6 +12,11 @@ variable "iam_role_policy" {
 
 variable "iam_instance_profile" {
   type        = string
-  description = "IAM ssm db profile"
+  description = "IAM SSM DB profile"
   default     = "ec2-ssm-db-profile"
+}
+
+variable "db_secret_arn" {
+  description = "Secrets Manager ARN holding the RDS master password"
+  type        = string
 }
